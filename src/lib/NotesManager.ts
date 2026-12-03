@@ -108,11 +108,11 @@ export class NotesManager {
     );
   }
 
-  public async addNote(title: string, body: string, color: string): Promise<Note> {
+  public async addNote(title: string, body: string, color: string, id?: string): Promise<Note> {
     const dateObj = new Date();
 
     const newNote: Note = {
-      id: Date.now().toString(),
+      id: id ?? Date.now().toString(),
       title,
       body,
       color,
