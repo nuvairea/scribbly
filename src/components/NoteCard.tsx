@@ -31,7 +31,9 @@ export function NoteCard({ note, view, onOpen, onToggleDelete }: NoteCardProps) 
     >
       <motion.div layout className={styles.inner}>
         <div className={styles.topRow}>
-          <span className={styles.date}>{formatStamp(note.timestamp)}</span>
+          <motion.span layoutId={isTrash ? undefined : `note-${note.id}-date`} className={styles.date}>
+            {formatStamp(note.timestamp)}
+          </motion.span>
 
           <div className={styles.menuWrapper} tabIndex={0} onBlur={() => setMenuOpen(false)}>
             <button
@@ -73,9 +75,13 @@ export function NoteCard({ note, view, onOpen, onToggleDelete }: NoteCardProps) 
         </div>
 
         {note.title && (
-          <p className={styles.title} title={note.title}>
+          <motion.p
+            layoutId={isTrash ? undefined : `note-${note.id}-title`}
+            className={styles.title}
+            title={note.title}
+          >
             {note.title}
-          </p>
+          </motion.p>
         )}
 
         <p className={styles.body}>{note.body}</p>
