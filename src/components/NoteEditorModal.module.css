@@ -1,13 +1,19 @@
-.overlay {
+.backdrop {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
   backdrop-filter: blur(4px);
+  z-index: 1000;
+  will-change: opacity;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  will-change: opacity;
+  z-index: 1001;
 }
 
 .modal {
