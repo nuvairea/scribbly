@@ -51,9 +51,17 @@ export function Dock({ view, onViewChange, onAddNote, trashCount }: DockProps) {
         active={view === 'settings'}
         onClick={() => onViewChange('settings')}
       />
-      <button type='button' className={styles.add} aria-label='New scribble' onClick={onAddNote}>
+      <motion.button
+        type='button'
+        className={styles.add}
+        layoutId='note-new'
+        style={{ borderRadius: 24 }}
+        whileTap={{ scale: 0.94 }}
+        aria-label='New scribble'
+        onClick={onAddNote}
+      >
         <Plus size={22} />
-      </button>
+      </motion.button>
     </nav>
   );
 }
