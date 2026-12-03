@@ -1,9 +1,10 @@
-import { useState, useEffect, useLayoutEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useNotes } from '../hooks/useNotes';
 import { useScrollFade } from '../hooks/useScrollFade';
 import { NOTE_COLORS, noteColorVar, toNoteColor } from '../lib/noteColors';
+import { formatStamp } from '../lib/formatStamp';
+import { radiiFor, shapeFor } from '../lib/noteShape';
 import type { Note } from '../types/note';
 import styles from './NoteEditorModal.module.css';
 
@@ -15,6 +16,9 @@ const PLACEHOLDERS = [
   'Brain dump goes here...',
   'Draft one of many...',
 ];
+
+const MOBILE_QUERY = '(max-width: 480px)';
+const RADIUS = 32;
 
 interface NoteEditorModalProps {
   open: boolean;
@@ -28,22 +32,61 @@ export function NoteEditorModal({ open, note, onClose }: NoteEditorModalProps) {
   );
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
+
+// keeps the sheet sitting on top of the on-screen keyboard (swatches stay visible above it)
+function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = ref.current;
+    if (!vv || !el) return;
+
+    const sync = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      el.style.setProperty('--vvh', `${vv.height}px`);
+      el.style.setProperty('--kb', `${kb}px`);
+      el.dataset.kb = String(kb > 80);
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
+  }, [ref]);
+}
+
 function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
   const { addNote, updateNote } = useNotes();
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const [color, setColor] = useState(toNoteColor(note?.color));
   const [placeholder] = useState(() => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]);
+  // a new note gets its id up front, so its corner shape is set the moment + is tapped
+  const [newId] = useState(() => Date.now().toString());
+  const [stamp] = useState(() => formatStamp(note?.timestamp ?? Date.now()));
   const titleRef = useScrollFade<HTMLInputElement>('x');
   const bodyRef = useScrollFade<HTMLTextAreaElement>('y');
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
+  useKeyboardInset(overlayRef);
 
-  useLayoutEffect(() => {
-    const el = bodyRef.current;
-    if (!el) return;
-
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [body, bodyRef]);
+  // focus once the expand has settled, so the keyboard doesn't pop up mid-animation
+  useEffect(() => {
+    const id = window.setTimeout(() => bodyRef.current?.focus(), reduceMotion ? 0 : 380);
+    return () => window.clearTimeout(id);
+  }, [bodyRef, reduceMotion]);
 
   const handleDone = () => {
     const isEmpty = title.trim() === '' && body.trim() === '';
@@ -58,7 +101,7 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
         updateNote(note.id, title, body, color);
       }
     } else {
-      addNote(title, body, color);
+      addNote(title, body, color, newId);
     }
 
     onClose();
@@ -73,22 +116,41 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  // desktop keeps the card's own corner shape so the expand reads as the same object
+  const radii = isMobile
+    ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
+    : radiiFor(shapeFor(note?.id ?? newId));
+
   return (
     <motion.div
+      ref={overlayRef}
       className={styles.overlay}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={handleDone}
     >
       <motion.div
         className={styles.modal}
-        initial={{ y: '100%' }}
-        animate={{ y: 0, transition: { type: 'spring', duration: 0.28, bounce: 0 } }}
-        exit={{ y: '100%', transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+        layoutId={note ? `note-${note.id}` : 'note-new'}
+        style={radii}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', duration: 0.36, bounce: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles.header}>
+        <motion.div
+          layout
+          className={styles.content}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } }}
+          exit={{ opacity: 0, transition: { duration: 0.08 } }}
+        >
+          <div className={styles.top}>
+            <span className={styles.stamp}>{stamp}</span>
+            <button type='button' className={styles.done} onClick={handleDone}>
+              Done
+            </button>
+          </div>
+
           <input
             ref={titleRef}
             className={styles.titleInput}
@@ -97,37 +159,28 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
             onChange={(e) => setTitle(e.target.value)}
           />
 
-          <button type='button' className={styles.closeButton} onClick={onClose} aria-label='Close'>
-            <X size={20} />
-          </button>
-        </div>
+          <textarea
+            ref={bodyRef}
+            className={styles.body}
+            placeholder={placeholder}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
 
-        <textarea
-          ref={bodyRef}
-          autoFocus
-          className={styles.body}
-          placeholder={placeholder}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-
-        <div className={styles.colors}>
-          {NOTE_COLORS.map((name) => (
-            <button
-              key={name}
-              type='button'
-              className={styles.swatch}
-              style={{ backgroundColor: noteColorVar(name) }}
-              data-active={color === name}
-              onClick={() => setColor(name)}
-              aria-label={name}
-            />
-          ))}
-        </div>
-
-        <button type='button' className={styles.doneBtn} onClick={handleDone}>
-          Done
-        </button>
+          <div className={styles.colors}>
+            {NOTE_COLORS.map((name) => (
+              <button
+                key={name}
+                type='button'
+                className={styles.swatch}
+                style={{ backgroundColor: noteColorVar(name) }}
+                data-active={color === name}
+                onClick={() => setColor(name)}
+                aria-label={name}
+              />
+            ))}
+          </div>
+        </motion.div>
       </motion.div>
     </motion.div>
   );
