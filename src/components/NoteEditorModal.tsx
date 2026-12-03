@@ -19,6 +19,7 @@ const PLACEHOLDERS = [
 
 const MOBILE_QUERY = '(max-width: 480px)';
 const RADIUS = 32;
+const SPRING = { type: 'spring', duration: 0.36, bounce: 0 } as const;
 
 interface NoteEditorModalProps {
   open: boolean;
@@ -116,72 +117,83 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  // title + date travel from the card, everything else fades in once the shell has mostly landed
+  const fade = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } },
+    exit: { opacity: 0, transition: { duration: 0.08 } },
+  };
+  const travelId = (part: string) => (note ? `note-${note.id}-${part}` : undefined);
+  const titleTravels = Boolean(note?.title);
+
   // desktop keeps the card's own corner shape so the expand reads as the same object
   const radii = isMobile
     ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
     : radiiFor(shapeFor(note?.id ?? newId));
 
   return (
-    <motion.div
-      ref={overlayRef}
-      className={styles.overlay}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={handleDone}
-    >
+    <>
+      {/* backdrop is a sibling so the morphing modal never sits inside a fading parent */}
       <motion.div
-        className={styles.modal}
-        layoutId={note ? `note-${note.id}` : 'note-new'}
-        style={radii}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', duration: 0.36, bounce: 0 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+        className={styles.backdrop}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.25 }}
+      />
+      <div ref={overlayRef} className={styles.overlay} onClick={handleDone}>
         <motion.div
-          layout
-          className={styles.content}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } }}
-          exit={{ opacity: 0, transition: { duration: 0.08 } }}
+          className={styles.modal}
+          layoutId={note ? `note-${note.id}` : 'note-new'}
+          style={radii}
+          transition={reduceMotion ? { duration: 0 } : SPRING}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div className={styles.top}>
-            <span className={styles.stamp}>{stamp}</span>
-            <button type='button' className={styles.done} onClick={handleDone}>
-              Done
-            </button>
-          </div>
+          <motion.div layout className={styles.content}>
+            <div className={styles.top}>
+              <motion.span layoutId={travelId('date')} className={styles.stamp}>
+                {stamp}
+              </motion.span>
+              <motion.button type='button' className={styles.done} onClick={handleDone} {...fade}>
+                Done
+              </motion.button>
+            </div>
 
-          <input
-            ref={titleRef}
-            className={styles.titleInput}
-            placeholder='Give it a title'
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+            <motion.input
+              ref={titleRef}
+              layoutId={titleTravels ? travelId('title') : undefined}
+              className={styles.titleInput}
+              placeholder='Give it a title'
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              {...(titleTravels ? {} : fade)}
+            />
 
-          <textarea
-            ref={bodyRef}
-            className={styles.body}
-            placeholder={placeholder}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+            <motion.textarea
+              ref={bodyRef}
+              className={styles.body}
+              placeholder={placeholder}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              {...fade}
+            />
 
-          <div className={styles.colors}>
-            {NOTE_COLORS.map((name) => (
-              <button
-                key={name}
-                type='button'
-                className={styles.swatch}
-                style={{ backgroundColor: noteColorVar(name) }}
-                data-active={color === name}
-                onClick={() => setColor(name)}
-                aria-label={name}
-              />
-            ))}
-          </div>
+            <motion.div className={styles.colors} {...fade}>
+              {NOTE_COLORS.map((name) => (
+                <button
+                  key={name}
+                  type='button'
+                  className={styles.swatch}
+                  style={{ backgroundColor: noteColorVar(name) }}
+                  data-active={color === name}
+                  onClick={() => setColor(name)}
+                  aria-label={name}
+                />
+              ))}
+            </motion.div>
+          </motion.div>
         </motion.div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </>
   );
 }
