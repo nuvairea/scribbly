@@ -8,23 +8,14 @@
   position: relative;
   color: var(--ink);
   cursor: default;
-  border-radius: var(--radius-md);
+}
 
-  &[data-shape='1'] {
-    border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-sm);
-  }
-
-  &[data-shape='2'] {
-    border-radius: var(--radius-sm) var(--radius-md) var(--radius-md) var(--radius-md);
-  }
-
-  &[data-shape='3'] {
-    border-radius: var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-md);
-  }
-
-  &[data-shape='4'] {
-    border-radius: var(--radius-md) var(--radius-sm) var(--radius-md) var(--radius-md);
-  }
+.inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 .topRow {
