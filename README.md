@@ -25,11 +25,11 @@ Scribbly lets you create, edit, and color-tag notes, search across your notes, a
 
 You can sign in with Google or continue as a guest. Signed-in users can automatically sync their notes, while offline changes are saved locally and retried automatically when a connection is available.
 
-The editor grows with your note, so long notes stay easy to write and read. Press `Escape` in the editor to save and close a note. On desktop, press `Ctrl K` (`⌘K` on Mac) to jump to search and `N` to start a new note.
+Notes open and close with a seamless morph between the card and the editor. Press `Escape` in the editor to save and close a note. On desktop, press `Ctrl K` (`⌘K` on Mac) to jump to search and `N` to start a new note.
 
 Scribbly also includes light and dark themes with system preference support, and installs as a PWA that works offline.
 
-Account and data management is available from Settings, including exporting notes as JSON, permanently clearing the trash, and deleting your account.
+Account and data management is available from Settings, including choosing a theme, exporting notes as JSON, checking for updates, permanently clearing the trash, and deleting your account.
 
 ## How sync works
 
