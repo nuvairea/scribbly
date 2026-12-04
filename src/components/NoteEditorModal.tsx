@@ -51,7 +51,6 @@ function useIsMobile() {
   return isMobile;
 }
 
-// keeps the sheet sitting on top of the on-screen keyboard (swatches stay visible above it)
 function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const vv = window.visualViewport;
@@ -88,11 +87,22 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
   const reduceMotion = useReducedMotion();
   useKeyboardInset(overlayRef);
 
-  // focus once the expand has settled, so the keyboard doesn't pop up mid-animation
   useEffect(() => {
-    const id = window.setTimeout(() => bodyRef.current?.focus(), reduceMotion ? 0 : 380);
-    return () => window.clearTimeout(id);
-  }, [bodyRef, reduceMotion]);
+  const id = window.setTimeout(
+    () => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      requestAnimationFrame(() => {
+        const end = el.value.length;
+        el.setSelectionRange(end, end);
+        el.scrollTop = el.scrollHeight;
+      });
+    },
+    reduceMotion ? 0 : 380,
+  );
+  return () => window.clearTimeout(id);
+}, [bodyRef, reduceMotion]);
 
   const handleDone = () => {
     const isEmpty = title.trim() === '' && body.trim() === '';
@@ -124,7 +134,7 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  // title + date travel from the card, everything else fades in once the shell has mostly landed
+  // title + date travel from the card
   const fade = {
     initial: { opacity: 0 },
     animate: { opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } },
@@ -133,14 +143,12 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
   const travelId = (part: string) => (note ? `note-${note.id}-${part}` : undefined);
   const titleTravels = Boolean(note?.title);
 
-  // desktop keeps the card's own corner shape so the expand reads as the same object
   const radii = isMobile
     ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
     : radiiFor(shapeFor(note?.id ?? draftId));
 
   return (
     <>
-      {/* backdrop is a sibling so the morphing modal never sits inside a fading parent */}
       <motion.div
         className={styles.backdrop}
         initial={{ opacity: 0 }}
