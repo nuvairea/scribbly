@@ -5,6 +5,7 @@ import { useScrollFade } from '../hooks/useScrollFade';
 import { NOTE_COLORS, noteColorVar, toNoteColor } from '../lib/noteColors';
 import { formatStamp } from '../lib/formatStamp';
 import { radiiFor, shapeFor } from '../lib/noteShape';
+import { markLanding } from '../lib/landing';
 import type { Note } from '../types/note';
 import styles from './NoteEditorModal.module.css';
 
@@ -24,12 +25,18 @@ const SPRING = { type: 'spring', duration: 0.36, bounce: 0 } as const;
 interface NoteEditorModalProps {
   open: boolean;
   note: Note | null;
+  draftId: string;
+  onCreated: () => void;
   onClose: () => void;
 }
 
-export function NoteEditorModal({ open, note, onClose }: NoteEditorModalProps) {
+export function NoteEditorModal({ open, note, draftId, onCreated, onClose }: NoteEditorModalProps) {
   return (
-    <AnimatePresence>{open && <NoteEditor key={note?.id ?? 'new'} note={note} onClose={onClose} />}</AnimatePresence>
+    <AnimatePresence>
+      {open && (
+        <NoteEditor key={note?.id ?? 'new'} note={note} draftId={draftId} onCreated={onCreated} onClose={onClose} />
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -66,13 +73,12 @@ function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
+function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalProps, 'open'>) {
   const { addNote, updateNote } = useNotes();
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const [color, setColor] = useState(toNoteColor(note?.color));
   const [placeholder] = useState(() => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]);
-  const [newId] = useState(() => Date.now().toString());
   const [stamp] = useState(() => formatStamp(note?.timestamp ?? Date.now()));
   const titleRef = useScrollFade<HTMLInputElement>('x');
   const bodyRef = useScrollFade<HTMLTextAreaElement>('y');
@@ -111,7 +117,9 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
         updateNote(note.id, title, body, color);
       }
     } else {
-      addNote(title, body, color, newId);
+      markLanding(draftId);
+      addNote(title, body, color, draftId);
+      onCreated();
     }
 
     onClose();
@@ -137,7 +145,7 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
 
   const radii = isMobile
     ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
-    : radiiFor(shapeFor(note?.id ?? newId));
+    : radiiFor(shapeFor(note?.id ?? draftId));
 
   return (
     <>
@@ -146,12 +154,12 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.25 }}
+        transition={{ duration: reduceMotion ? 0 : 0.36 }}
       />
       <div ref={overlayRef} className={styles.overlay} onClick={handleDone}>
         <motion.div
           className={styles.modal}
-          layoutId={note ? `note-${note.id}` : 'note-new'}
+          layoutId={`note-${note?.id ?? draftId}`}
           style={radii}
           transition={reduceMotion ? { duration: 0 } : SPRING}
           onClick={(e) => e.stopPropagation()}

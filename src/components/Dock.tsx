@@ -7,6 +7,7 @@ interface DockProps {
   view: View;
   onViewChange: (view: View) => void;
   onAddNote: () => void;
+  draftId: string;
   trashCount: number;
 }
 
@@ -35,7 +36,7 @@ function DockItem({ icon: Icon, label, active = false, onClick }: DockItemProps)
   );
 }
 
-export function Dock({ view, onViewChange, onAddNote, trashCount }: DockProps) {
+export function Dock({ view, onViewChange, onAddNote, draftId, trashCount }: DockProps) {
   return (
     <nav className={styles.dock} aria-label='Main'>
       <DockItem icon={Inbox} label='Notes' active={view === 'notes'} onClick={() => onViewChange('notes')} />
@@ -52,9 +53,10 @@ export function Dock({ view, onViewChange, onAddNote, trashCount }: DockProps) {
         onClick={() => onViewChange('settings')}
       />
       <motion.button
+        key={draftId}
         type='button'
         className={styles.add}
-        layoutId='note-new'
+        layoutId={`note-${draftId}`}
         style={{ borderRadius: 24 }}
         whileTap={{ scale: 0.94 }}
         aria-label='New scribble'
