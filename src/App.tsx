@@ -269,6 +269,8 @@ function Dashboard({
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  // the next new note's id: the + button, the editor and the future card all share it for one continuous morph
+  const [draftId, setDraftId] = useState(() => Date.now().toString());
 
   const unsyncedCount = notes.filter((n) => n.pendingSync || n.syncError).length;
   const failedCount = notes.filter((n) => n.syncError).length;
@@ -402,9 +404,15 @@ function Dashboard({
         )}
       </div>
 
-      <Dock view={view} onViewChange={setView} onAddNote={openNewNote} trashCount={trashCount} />
+      <Dock view={view} onViewChange={setView} onAddNote={openNewNote} draftId={draftId} trashCount={trashCount} />
 
-      <NoteEditorModal open={editorOpen} note={editingNote} onClose={() => setEditorOpen(false)} />
+      <NoteEditorModal
+        open={editorOpen}
+        note={editingNote}
+        draftId={draftId}
+        onCreated={() => setDraftId(Date.now().toString())}
+        onClose={() => setEditorOpen(false)}
+      />
     </motion.div>
   );
 }
