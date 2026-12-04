@@ -5,6 +5,7 @@ import { useScrollFade } from '../hooks/useScrollFade';
 import { NOTE_COLORS, noteColorVar, toNoteColor } from '../lib/noteColors';
 import { formatStamp } from '../lib/formatStamp';
 import { radiiFor, shapeFor } from '../lib/noteShape';
+import { markLanding } from '../lib/landing';
 import type { Note } from '../types/note';
 import styles from './NoteEditorModal.module.css';
 
@@ -19,16 +20,23 @@ const PLACEHOLDERS = [
 
 const MOBILE_QUERY = '(max-width: 480px)';
 const RADIUS = 32;
+const SPRING = { type: 'spring', duration: 0.36, bounce: 0 } as const;
 
 interface NoteEditorModalProps {
   open: boolean;
   note: Note | null;
+  draftId: string;
+  onCreated: () => void;
   onClose: () => void;
 }
 
-export function NoteEditorModal({ open, note, onClose }: NoteEditorModalProps) {
+export function NoteEditorModal({ open, note, draftId, onCreated, onClose }: NoteEditorModalProps) {
   return (
-    <AnimatePresence>{open && <NoteEditor key={note?.id ?? 'new'} note={note} onClose={onClose} />}</AnimatePresence>
+    <AnimatePresence>
+      {open && (
+        <NoteEditor key={note?.id ?? 'new'} note={note} draftId={draftId} onCreated={onCreated} onClose={onClose} />
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -43,7 +51,6 @@ function useIsMobile() {
   return isMobile;
 }
 
-// keeps the sheet sitting on top of the on-screen keyboard (swatches stay visible above it)
 function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const vv = window.visualViewport;
@@ -66,14 +73,12 @@ function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
+function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalProps, 'open'>) {
   const { addNote, updateNote } = useNotes();
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const [color, setColor] = useState(toNoteColor(note?.color));
   const [placeholder] = useState(() => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]);
-  // a new note gets its id up front, so its corner shape is set the moment + is tapped
-  const [newId] = useState(() => Date.now().toString());
   const [stamp] = useState(() => formatStamp(note?.timestamp ?? Date.now()));
   const titleRef = useScrollFade<HTMLInputElement>('x');
   const bodyRef = useScrollFade<HTMLTextAreaElement>('y');
@@ -82,11 +87,22 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
   const reduceMotion = useReducedMotion();
   useKeyboardInset(overlayRef);
 
-  // focus once the expand has settled, so the keyboard doesn't pop up mid-animation
   useEffect(() => {
-    const id = window.setTimeout(() => bodyRef.current?.focus(), reduceMotion ? 0 : 380);
-    return () => window.clearTimeout(id);
-  }, [bodyRef, reduceMotion]);
+  const id = window.setTimeout(
+    () => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      requestAnimationFrame(() => {
+        const end = el.value.length;
+        el.setSelectionRange(end, end);
+        el.scrollTop = el.scrollHeight;
+      });
+    },
+    reduceMotion ? 0 : 380,
+  );
+  return () => window.clearTimeout(id);
+}, [bodyRef, reduceMotion]);
 
   const handleDone = () => {
     const isEmpty = title.trim() === '' && body.trim() === '';
@@ -101,7 +117,9 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
         updateNote(note.id, title, body, color);
       }
     } else {
-      addNote(title, body, color, newId);
+      markLanding(draftId);
+      addNote(title, body, color, draftId);
+      onCreated();
     }
 
     onClose();
@@ -116,72 +134,81 @@ function NoteEditor({ note, onClose }: Omit<NoteEditorModalProps, 'open'>) {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  // desktop keeps the card's own corner shape so the expand reads as the same object
+  // title + date travel from the card
+  const fade = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } },
+    exit: { opacity: 0, transition: { duration: 0.08 } },
+  };
+  const travelId = (part: string) => (note ? `note-${note.id}-${part}` : undefined);
+  const titleTravels = Boolean(note?.title);
+
   const radii = isMobile
     ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
-    : radiiFor(shapeFor(note?.id ?? newId));
+    : radiiFor(shapeFor(note?.id ?? draftId));
 
   return (
-    <motion.div
-      ref={overlayRef}
-      className={styles.overlay}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={handleDone}
-    >
+    <>
       <motion.div
-        className={styles.modal}
-        layoutId={note ? `note-${note.id}` : 'note-new'}
-        style={radii}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', duration: 0.36, bounce: 0 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+        className={styles.backdrop}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.36 }}
+      />
+      <div ref={overlayRef} className={styles.overlay} onClick={handleDone}>
         <motion.div
-          layout
-          className={styles.content}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.15, delay: reduceMotion ? 0 : 0.2 } }}
-          exit={{ opacity: 0, transition: { duration: 0.08 } }}
+          className={styles.modal}
+          layoutId={`note-${note?.id ?? draftId}`}
+          style={radii}
+          transition={reduceMotion ? { duration: 0 } : SPRING}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div className={styles.top}>
-            <span className={styles.stamp}>{stamp}</span>
-            <button type='button' className={styles.done} onClick={handleDone}>
-              Done
-            </button>
-          </div>
+          <motion.div layout className={styles.content}>
+            <div className={styles.top}>
+              <motion.span layoutId={travelId('date')} className={styles.stamp}>
+                {stamp}
+              </motion.span>
+              <motion.button type='button' className={styles.done} onClick={handleDone} {...fade}>
+                Done
+              </motion.button>
+            </div>
 
-          <input
-            ref={titleRef}
-            className={styles.titleInput}
-            placeholder='Give it a title'
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+            <motion.input
+              ref={titleRef}
+              layoutId={titleTravels ? travelId('title') : undefined}
+              className={styles.titleInput}
+              placeholder='Give it a title'
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              {...(titleTravels ? {} : fade)}
+            />
 
-          <textarea
-            ref={bodyRef}
-            className={styles.body}
-            placeholder={placeholder}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+            <motion.textarea
+              ref={bodyRef}
+              className={styles.body}
+              placeholder={placeholder}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              {...fade}
+            />
 
-          <div className={styles.colors}>
-            {NOTE_COLORS.map((name) => (
-              <button
-                key={name}
-                type='button'
-                className={styles.swatch}
-                style={{ backgroundColor: noteColorVar(name) }}
-                data-active={color === name}
-                onClick={() => setColor(name)}
-                aria-label={name}
-              />
-            ))}
-          </div>
+            <motion.div className={styles.colors} {...fade}>
+              {NOTE_COLORS.map((name) => (
+                <button
+                  key={name}
+                  type='button'
+                  className={styles.swatch}
+                  style={{ backgroundColor: noteColorVar(name) }}
+                  data-active={color === name}
+                  onClick={() => setColor(name)}
+                  aria-label={name}
+                />
+              ))}
+            </motion.div>
+          </motion.div>
         </motion.div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </>
   );
 }

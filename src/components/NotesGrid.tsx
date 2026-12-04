@@ -5,6 +5,7 @@ import { NoteCard } from './NoteCard';
 import { CircleCheck, Search } from 'lucide-react';
 import type { Note } from '../types/note';
 import type { MonthPosition } from '../lib/NoteQueries';
+import { isLanding } from '../lib/landing';
 import styles from './NotesGrid.module.css';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -101,7 +102,7 @@ export function NotesGrid({ view, search = '', tab = 'all', month, onOpenNote, o
               key={note.id}
               className={styles.item}
               layout='position'
-              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              initial={isLanding(note.id) ? false : { opacity: 0, y: 10, scale: 0.98 }}
               animate={{
                 opacity: 1,
                 y: 0,
