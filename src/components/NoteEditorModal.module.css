@@ -36,16 +36,11 @@
 @media (max-width: 480px) {
   .modal {
     width: 100%;
-    height: calc(var(--vvh, 100dvh) - 34px);
-    margin-bottom: var(--kb, 0px);
+    height: calc(100dvh - 34px);
   }
 
   .content {
     padding: 18px 24px calc(14px + env(safe-area-inset-bottom));
-  }
-
-  .overlay[data-kb='true'] .content {
-    padding-bottom: 14px;
   }
 
   .overlay {
@@ -89,20 +84,16 @@
   overflow: hidden;
   --fade-start: 0px;
   --fade-end: 0px;
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent 100%
-  );
+  mask-image: linear-gradient(to right,
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%);
+  -webkit-mask-image: linear-gradient(to right,
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%);
 
   &[data-fade-start='true'] {
     --fade-start: 20px;
@@ -129,20 +120,16 @@
   padding: 12px 0;
   --fade-start: 0px;
   --fade-end: 0px;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent 100%
-  );
+  mask-image: linear-gradient(to bottom,
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom,
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%);
 
   &[data-fade-start='true'] {
     --fade-start: 20px;
@@ -154,6 +141,12 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .body {
+    font-size: 16px;
   }
 }
 

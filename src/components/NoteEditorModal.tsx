@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useNotes } from '../hooks/useNotes';
 import { useScrollFade } from '../hooks/useScrollFade';
@@ -51,28 +51,6 @@ function useIsMobile() {
   return isMobile;
 }
 
-function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const el = ref.current;
-    if (!vv || !el) return;
-
-    const sync = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      el.style.setProperty('--vvh', `${vv.height}px`);
-      el.style.setProperty('--kb', `${kb}px`);
-      el.dataset.kb = String(kb > 80);
-    };
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-    return () => {
-      vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
-    };
-  }, [ref]);
-}
-
 function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalProps, 'open'>) {
   const { addNote, updateNote } = useNotes();
   const [title, setTitle] = useState(note?.title ?? '');
@@ -82,10 +60,8 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
   const [stamp] = useState(() => formatStamp(note?.timestamp ?? Date.now()));
   const titleRef = useScrollFade<HTMLInputElement>('x');
   const bodyRef = useScrollFade<HTMLTextAreaElement>('y');
-  const overlayRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
-  useKeyboardInset(overlayRef);
 
   useEffect(() => {
   const id = window.setTimeout(
@@ -156,7 +132,7 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
         exit={{ opacity: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.36 }}
       />
-      <div ref={overlayRef} className={styles.overlay} onClick={handleDone}>
+      <div className={styles.overlay} onClick={handleDone}>
         <motion.div
           className={styles.modal}
           layoutId={`note-${note?.id ?? draftId}`}
