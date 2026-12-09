@@ -77,6 +77,15 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.overscrollBehaviorY;
+    root.style.overscrollBehaviorY = 'none';
+    return () => {
+      root.style.overscrollBehaviorY = prev;
+    };
+  }, []);
+
+  useEffect(() => {
   const id = window.setTimeout(
     () => {
       const el = bodyRef.current;
