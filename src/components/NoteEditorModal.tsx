@@ -1,5 +1,13 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useDragControls,
+  useMotionValue,
+  useTransform,
+  type MotionStyle,
+} from 'motion/react';
 import { useNotes } from '../hooks/useNotes';
 import { useScrollFade } from '../hooks/useScrollFade';
 import { NOTE_COLORS, noteColorVar, toNoteColor } from '../lib/noteColors';
@@ -61,6 +69,11 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
   const titleRef = useScrollFade<HTMLInputElement>('x');
   const bodyRef = useScrollFade<HTMLTextAreaElement>('y');
   const isMobile = useIsMobile();
+  // drag the sheet down by its top row to dismiss (mobile only)
+  const dragControls = useDragControls();
+  const dragY = useMotionValue(0);
+  const dragProgress = useTransform(dragY, [0, 300], [0, 1]); // 0 at rest, 1 when pulled far
+  const startDrag = isMobile ? (e: React.PointerEvent) => dragControls.start(e) : undefined;
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -127,6 +140,7 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
     <>
       <motion.div
         className={styles.backdrop}
+        style={{ '--drag': dragProgress } as MotionStyle}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -134,14 +148,31 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
       />
       <div className={styles.overlay} onClick={handleDone}>
         <motion.div
-          className={styles.modal}
-          layoutId={`note-${note?.id ?? draftId}`}
-          style={radii}
-          transition={reduceMotion ? { duration: 0 } : SPRING}
-          onClick={(e) => e.stopPropagation()}
+          drag={isMobile ? 'y' : false}
+          dragControls={dragControls}
+          dragListener={false}
+          dragConstraints={{ top: 0 }}
+          dragElastic={{ top: 0 }}
+          dragSnapToOrigin
+          style={{ y: dragY, width: isMobile ? '100%' : undefined }}
+          onDragEnd={(_, info) => {
+            if (info.offset.y > 120 || info.velocity.y > 600) handleDone();
+          }}
         >
+          <motion.div
+            className={styles.modal}
+            layoutId={`note-${note?.id ?? draftId}`}
+            style={radii}
+            transition={reduceMotion ? { duration: 0 } : SPRING}
+            onClick={(e) => e.stopPropagation()}
+          >
           <motion.div layout className={styles.content}>
-            <div className={styles.top}>
+              <div className={styles.grabber} style={{ touchAction: 'none' }} onPointerDown={startDrag} />
+            <div
+              className={styles.top}
+              style={isMobile ? { touchAction: 'none' } : undefined}
+              onPointerDown={startDrag}
+            >
               <motion.span layoutId={travelId('date')} className={styles.stamp}>
                 {stamp}
               </motion.span>
@@ -182,6 +213,7 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
                 />
               ))}
             </motion.div>
+          </motion.div>
           </motion.div>
         </motion.div>
       </div>
