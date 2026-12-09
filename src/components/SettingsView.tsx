@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Trash, Mail, LogOut, LogIn, UserX, Moon, Tag, RefreshCw, ExternalLink, FileText, ShieldCheck } from 'lucide-react';
+import { Download, Trash, Mail, LogOut, LogIn, UserX, SunMoon, Tag, RefreshCw, ExternalLink, FileText, ShieldCheck } from 'lucide-react';
 import { useNotes } from '../hooks/useNotes';
 import { useToast } from '../hooks/useToast';
 import { checkForUpdate } from '../lib/appUpdate';
@@ -126,8 +126,8 @@ export function SettingsView({ isGuest, userEmail, onLogout, onDeleteAccount, on
     <section className={styles.view} aria-label='Settings'>
       <div className={styles.group}>
         <div className={styles.themeHead}>
-          <Moon size={18} className={styles.rowIcon} />
-          <span className={styles.rowLabel}>Theme</span>
+          <SunMoon size={18} className={styles.rowIcon} />
+          <span className={styles.rowLabel}>Appearance</span>
         </div>
         <div className={styles.tiles}>
           {THEME_OPTIONS.map(({ value, label }) => (
