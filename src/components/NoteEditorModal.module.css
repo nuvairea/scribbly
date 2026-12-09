@@ -1,8 +1,9 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: var(--color-overlay);
-  backdrop-filter: blur(4px);
+  /* --drag is 0 at rest and 1 when the sheet is pulled far down: dim and blur both fade with it */
+  background: color-mix(in srgb, var(--color-overlay) calc((1 - var(--drag, 0)) * 100%), transparent);
+  backdrop-filter: blur(calc(4px * (1 - var(--drag, 0))));
   z-index: 1000;
   will-change: opacity;
 }
@@ -33,6 +34,10 @@
   padding: 26px 28px 22px;
 }
 
+.grabber {
+  display: none;
+}
+
 @media (max-width: 480px) {
   .modal {
     width: 100%;
@@ -45,6 +50,16 @@
 
   .overlay {
     align-items: flex-end;
+  }
+
+  .grabber {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: -8px auto 10px;
+    border-radius: 2px;
+    background: var(--color-text-secondary);
+    opacity: 0.35;
   }
 }
 
