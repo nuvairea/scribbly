@@ -78,10 +78,12 @@ function NoteEditor({ note, draftId, onCreated, onClose }: Omit<NoteEditorModalP
 
   useEffect(() => {
     const root = document.documentElement;
-    const prev = root.style.overscrollBehaviorY;
+    const prev = { overscroll: root.style.overscrollBehaviorY, overflow: root.style.overflow };
     root.style.overscrollBehaviorY = 'none';
+    root.style.overflow = 'hidden';
     return () => {
-      root.style.overscrollBehaviorY = prev;
+      root.style.overscrollBehaviorY = prev.overscroll;
+      root.style.overflow = prev.overflow;
     };
   }, []);
 
