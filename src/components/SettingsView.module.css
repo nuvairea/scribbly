@@ -17,9 +17,13 @@
   color: var(--color-text-primary);
 }
 
-.view button:focus-visible {
+.view :is(button, a):focus-visible {
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
+}
+
+.view .row:focus-visible {
+  outline-offset: -2px;
 }
 
 .group {
@@ -52,10 +56,17 @@
 button.row,
 a.row {
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.2s;
 
-  &:active {
-    background: var(--color-bg-selected);
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      background: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-surface));
+    }
+  }
+
+  &:not(:disabled):active {
+    background: color-mix(in srgb, var(--color-text-primary) 16%, var(--color-bg-surface));
+    transition: none;
   }
 }
 
