@@ -17,6 +17,7 @@ export default defineConfig({
       manifest: {
         name: 'Scribbly',
         short_name: 'Scribbly',
+        description: 'Offline first space for notes, thoughts, and scribbles.',
         display: 'standalone',
         start_url: '/',
         scope: '/',
@@ -40,9 +41,26 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        screenshots: [
+          {
+            src: '/screenshot-wide.png',
+            sizes: '2400x1536',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Scribbly on desktop',
+          },
+          {
+            src: '/screenshot-narrow.png',
+            sizes: '1179x2556',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Scribbly on mobile',
+          }
+        ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,ttf,woff2}'],
+        globIgnores: ['**/screenshot-*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/terms\.html$/, /^\/privacy\.html$/],
       },
