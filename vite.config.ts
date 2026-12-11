@@ -50,7 +50,7 @@ export default defineConfig({
             label: 'Scribbly on desktop',
           },
           {
-            src: '/screenshot-narrow.png',
+            src: '/n1.png',
             sizes: '1179x2556',
             type: 'image/png',
             form_factor: 'narrow',
