@@ -12,6 +12,8 @@
   background: var(--color-dock);
   box-shadow: 0 12px 32px rgb(9 26 17 / 28%);
   transform: translateX(-50%);
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .item {
