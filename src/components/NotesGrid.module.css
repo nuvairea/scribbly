@@ -2,6 +2,7 @@
   width: 100%;
   min-width: 0;
 }
+
 .grid {
   position: relative;
   display: grid;
@@ -29,7 +30,7 @@
 
 .emptyState {
   text-align: center;
-  padding: 60px 20px;
+  padding: 60px 0;
 }
 
 .emptyIcon {
