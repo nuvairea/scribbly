@@ -40,6 +40,7 @@ body {
   font-family: 'Bricolage Grotesque', sans-serif;
   background-color: var(--color-bg-muted);
   color: var(--color-text-primary);
+  touch-action: manipulation;
 }
 
 button {
@@ -48,6 +49,8 @@ button {
   border: none;
   font: inherit;
   cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 :root {
