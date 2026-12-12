@@ -12,15 +12,16 @@ interface NoteCardProps {
   view: 'notes' | 'trash';
   onOpen: () => void;
   onToggleDelete: (id: string) => void;
+  hiding?: boolean;
 }
 
-export function NoteCard({ note, view, onOpen, onToggleDelete }: NoteCardProps) {
+export function NoteCard({ note, view, onOpen, onToggleDelete, hiding = false }: NoteCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const isTrash = view === 'trash';
 
   return (
     <motion.div
-      className={styles.card}
+      className={`${styles.card} ${hiding ? styles.hiding : ''}`}
       layoutId={isTrash ? undefined : `note-${note.id}`}
       style={{ backgroundColor: noteColorVar(note.color), ...radiiFor(shapeFor(note.id)) }}
       onClick={() => {
