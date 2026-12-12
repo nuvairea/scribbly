@@ -44,14 +44,14 @@ export default defineConfig({
         screenshots: [
           {
             src: '/screenshot-wide.png',
-            sizes: '2400x1536',
+            sizes: '3840x2160',
             type: 'image/png',
             form_factor: 'wide',
             label: 'Scribbly on desktop',
           },
           {
             src: '/screenshot-narrow.png',
-            sizes: '1179x2556',
+            sizes: '2160x3840',
             type: 'image/png',
             form_factor: 'narrow',
             label: 'Scribbly on mobile',
