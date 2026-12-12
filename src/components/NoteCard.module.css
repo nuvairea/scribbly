@@ -105,3 +105,7 @@
   -webkit-box-orient: vertical;
   white-space: pre-wrap;
 }
+
+.hiding {
+  visibility: hidden !important;
+}
