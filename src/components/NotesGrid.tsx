@@ -14,6 +14,7 @@ interface NotesGridProps {
   search?: string;
   tab?: string;
   month?: MonthPosition;
+  hiddenId?: string | null;
   onOpenNote: (note: Note) => void;
   onViewChange: (view: 'notes' | 'trash') => void;
 }
@@ -29,7 +30,7 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
 
 const GLIDE = { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 } as const;
 
-export function NotesGrid({ view, search = '', tab = 'all', month, onOpenNote, onViewChange }: NotesGridProps) {
+export function NotesGrid({ view, search = '', tab = 'all', month, hiddenId = null, onOpenNote, onViewChange }: NotesGridProps) {
   const { getNotes, deleteNote } = useNotes();
   const { showToast } = useToast();
   const notes = getNotes(view === 'trash', search, tab, month ?? null);
@@ -124,6 +125,7 @@ export function NotesGrid({ view, search = '', tab = 'all', month, onOpenNote, o
               <NoteCard
                 note={note}
                 view={view}
+                hiding={note.id === hiddenId}
                 onOpen={() => onOpenNote(note)}
                 onToggleDelete={() => {
                   void deleteNote(note.id);
