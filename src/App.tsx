@@ -269,6 +269,8 @@ function Dashboard({
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  // the card whose note is open in the editor stays hidden while editing, and shows again as the editor starts closing
+  const [hiddenId, setHiddenId] = useState<string | null>(null);
   // the next new note's id: the + button, the editor and the future card all share it for one continuous morph
   const [draftId, setDraftId] = useState(() => Date.now().toString());
 
@@ -352,6 +354,7 @@ function Dashboard({
     }
 
     setEditingNote(note);
+    setHiddenId(note.id);
     setEditorOpen(true);
   };
 
@@ -398,6 +401,7 @@ function Dashboard({
             search={searchQuery}
             tab={selectedTab}
             month={selectedMonth}
+            hiddenId={hiddenId}
             onOpenNote={openExistingNote}
             onViewChange={setView}
           />
@@ -411,7 +415,10 @@ function Dashboard({
         note={editingNote}
         draftId={draftId}
         onCreated={() => setDraftId(Date.now().toString())}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => {
+          setEditorOpen(false);
+          setHiddenId(null);
+        }}
       />
     </motion.div>
   );
