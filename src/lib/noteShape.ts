@@ -1,4 +1,3 @@
-// radii live in inline style (not CSS) so motion can correct them during the expand
 export const BIG = 32;
 const SMALL = 8;
 
@@ -14,5 +13,5 @@ export function radiiFor(shape: number) {
 export function shapeFor(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return hash % 6;
+  return hash % 5;
 }
